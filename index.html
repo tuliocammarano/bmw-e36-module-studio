@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BMW E36 Comfort &amp; Wiper ECU — Web Configurator</title>
+  <title>BMW E36 Comfort &amp; Wiper Module — Web Configurator</title>
   <style>
     :root {
       --bg: #0c0f14;
@@ -235,9 +235,9 @@
 <body>
   <header>
     <div class="brand">
-      <div class="brand-badge">BMW E36 ECU</div>
+      <div class="brand-badge">BMW E36 MODULE</div>
       <div>
-        <h1>Total Comfort &amp; Wiper ECU Studio</h1>
+        <h1>Total Comfort &amp; Wiper Module Studio</h1>
         <small>Configurador WebSerial (USB) + Web Bluetooth (BLE) — PCB v9–v11</small>
       </div>
     </div>
@@ -245,7 +245,7 @@
       <button id="btnUsb" class="btn-usb">🔌 Conectar USB</button>
       <button id="btnBle" class="btn-ble">📶 Conectar BLE</button>
       <button id="btnDisc" disabled>Desconectar</button>
-      <button id="btnRead" disabled>Ler ECU</button>
+      <button id="btnRead" disabled>Ler Módulo</button>
       <button id="btnApply" disabled>Aplicar (RAM)</button>
       <button id="btnSave" class="btn-ok" disabled>💾 Salvar NVS</button>
       <button id="btnExport">Exportar</button>
@@ -317,7 +317,7 @@
             <button class="act-btn btn-err" data-act="stop" disabled>🛑 Parar Tudo</button>
           </div>
           <div id="bleScanList" class="ble-list">
-            <div class="ble-row" style="color:var(--muted)">Clique em "Escanear Tags Próximas" para listar MACs BLE ao redor da ECU.</div>
+            <div class="ble-row" style="color:var(--muted)">Clique em "Escanear Tags Próximas" para listar MACs BLE ao redor do Módulo.</div>
           </div>
         </div>
       </div>
@@ -657,7 +657,7 @@
     function handleMessage(msg) {
       if (msg.type === 'cfg' && msg.cfg) {
         fillForm(msg.cfg);
-        toast('Configuração carregada da ECU');
+        toast('Configuração carregada do Módulo');
       } else if (msg.type === 'saved') {
         toast('✅ Salvo na NVS (Flash) com sucesso!');
       } else if (msg.type === 'ble_scan' && Array.isArray(msg.devices)) {
@@ -849,7 +849,7 @@
       const blob = new Blob([JSON.stringify(readForm(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'bmw_e36_ecu_config.json';
+      a.download = 'bmw_e36_module_config.json';
       a.click();
     };
     $('btnImport').onclick = () => $('fileImport').click();

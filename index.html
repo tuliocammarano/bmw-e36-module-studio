@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMW E36 Comfort &amp; Wiper ECU — Web Configurator</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --bg-card: #151a23;
+      --bg-panel: #10141c;
+      --border: #263042;
+      --border-hi: #3a4a66;
+      --text: #e6ecf5;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent2: #f59e0b;
+      --ok: #10b981;
+      --warn: #f97316;
+      --err: #ef4444;
+      --cyan: #06b6d4;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 15, 20, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #dc2626 100%);
+      color: #fff;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      font-size: 12px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .brand small { display: block; color: var(--muted); font-size: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    button {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: #1c2432;
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { background: #263145; border-color: #566b91; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-usb { background: #f59e0b; color: #0c0f14; border-color: #f59e0b; }
+    .btn-usb:hover:not(:disabled) { background: #fbbf24; }
+    .btn-ble { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .btn-ble:hover:not(:disabled) { background: #3b82f6; }
+    .btn-ok { background: var(--ok); color: #06130e; border-color: var(--ok); }
+    .btn-ok:hover:not(:disabled) { background: #34d399; }
+    .btn-err { background: var(--err); color: #fff; border-color: var(--err); }
+    .btn-err:hover:not(:disabled) { background: #f87171; }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: var(--mono);
+      background: #18202c;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.on { border-color: var(--ok); color: #6ee7b7; background: rgba(16,185,129,0.12); }
+    .pill.warn { border-color: var(--warn); color: #fdba74; background: rgba(249,115,22,0.14); }
+    .pill.err { border-color: var(--err); color: #fca5a5; background: rgba(239,68,68,0.14); }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 10px 18px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 9px 14px;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--bg-card);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .field label { color: var(--text); font-size: 13px; flex: 1; }
+    .field small { display: block; color: var(--muted); font-size: 11px; }
+    input[type="text"], input[type="password"], input[type="number"], select {
+      background: #0e131b;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-family: var(--mono);
+      font-size: 13px;
+      width: 155px;
+    }
+    select { width: 210px; font-family: var(--sans); }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .note {
+      background: rgba(59, 130, 246, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+    .rly-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .ble-list {
+      margin-top: 10px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-panel);
+    }
+    .ble-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .ble-row:last-child { border-bottom: none; }
+    #logBox {
+      background: #090c10;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      height: 200px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #93c5fd;
+      white-space: pre-wrap;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #1e293b;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      display: none;
+      z-index: 50;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">BMW E36 ECU</div>
+      <div>
+        <h1>Total Comfort &amp; Wiper ECU Studio</h1>
+        <small>Configurador WebSerial (USB) + Web Bluetooth (BLE) — PCB v9–v11</small>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button id="btnUsb" class="btn-usb">🔌 Conectar USB</button>
+      <button id="btnBle" class="btn-ble">📶 Conectar BLE</button>
+      <button id="btnDisc" disabled>Desconectar</button>
+      <button id="btnRead" disabled>Ler ECU</button>
+      <button id="btnApply" disabled>Aplicar (RAM)</button>
+      <button id="btnSave" class="btn-ok" disabled>💾 Salvar NVS</button>
+      <button id="btnExport">Exportar</button>
+      <button id="btnImport">Importar</button>
+      <input id="fileImport" type="file" accept=".json" style="display:none" />
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="pConn" class="pill">Desconectado</span>
+    <span id="pVbat" class="pill">BAT: -- V</span>
+    <span id="pCurr" class="pill">MOT: -- mA</span>
+    <span id="pIgn" class="pill">KL15: --</span>
+    <span id="pVss" class="pill">VSS: -- km/h</span>
+    <span id="pDoorL" class="pill">Porta E: --</span>
+    <span id="pDoorR" class="pill">Porta D: --</span>
+    <span id="pLock" class="pill">Trava: --</span>
+    <span id="pPump" class="pill">Bomba: --</span>
+    <span id="pHw" class="pill">HW: --</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="t-keyless">🔑 Keyless &amp; Alarme</button>
+    <button class="tab-btn" data-tab="t-windows">🚗 Vidros &amp; Coupé Short-Drop</button>
+    <button class="tab-btn" data-tab="t-wiper">🌧️ Limpador WiWa (VSS)</button>
+    <button class="tab-btn" data-tab="t-outputs">💡 Iluminação, Buzzer &amp; Bomba</button>
+    <button class="tab-btn" data-tab="t-wifi">📡 Wi-Fi &amp; OTA</button>
+    <button class="tab-btn" data-tab="t-bench">🛠️ Diagnóstico &amp; Bancada</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: KEYLESS & ALARME -->
+    <section id="t-keyless" class="tab-pane active">
+      <div class="grid">
+        <div class="card">
+          <h2>Keyless / Proximidade BLE</h2>
+          <div class="field">
+            <label>Habilitar Tag BLE (Aproximação)<small>Desmarque para modo manobrista</small></label>
+            <input type="checkbox" id="bleTagEnabled" />
+          </div>
+          <div class="field">
+            <label>MAC da Tag BLE<small>Ex: aa:bb:cc:dd:ee:ff</small></label>
+            <input type="text" id="tagMac" maxlength="17" />
+          </div>
+          <div class="field">
+            <label>RSSI para Destravar (dBm)<small>Mais próximo de 0 = mais perto (-75 padrão)</small></label>
+            <input type="number" id="rssiUnlock" min="-100" max="-30" />
+          </div>
+          <div class="field">
+            <label>Tempo Ausente p/ Travar (s)<small>Trava ao se afastar por X segundos</small></label>
+            <input type="number" id="awayLockSec" min="3" max="300" />
+          </div>
+          <div class="field">
+            <label>Subir Vidros/Teto ao Travar</label>
+            <input type="checkbox" id="autoCloseOnLock" />
+          </div>
+          <div class="field">
+            <label>Pulso das Travas (ms)</label>
+            <input type="number" id="lockPulseMs" min="150" max="2000" step="50" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Scanner de Tags BLE &amp; Ações Rápidas</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button id="btnScanBle" class="btn-ble" disabled>🔍 Escanear Tags Próximas (3s)</button>
+            <button class="act-btn" data-act="lock" disabled>🔒 Travar</button>
+            <button class="act-btn" data-act="unlock" disabled>🔓 Destravar</button>
+            <button class="act-btn btn-err" data-act="stop" disabled>🛑 Parar Tudo</button>
+          </div>
+          <div id="bleScanList" class="ble-list">
+            <div class="ble-row" style="color:var(--muted)">Clique em "Escanear Tags Próximas" para listar MACs BLE ao redor da ECU.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: VIDROS & SHORT-DROP -->
+    <section id="t-windows" class="tab-pane">
+      <div class="grid">
+        <div class="card">
+          <h2>E36 Coupé Short-Drop (Vidro Sem Moldura)</h2>
+          <div class="note">
+            Abaixa o vidro alguns milímetros ao abrir a porta (evita vácuo e quebra do vidro na E36 Coupé) e fecha automaticamente ao bater a porta.<br/>
+            <strong>Modo 1 Sensor:</strong> usa <code>CAR_DOOR_SENS</code> (J_SIG_CAR Pino 9) e aciona ambos os vidros dianteiros.<br/>
+            <strong>Modo 2 Sensores:</strong> Porta Esq em <code>J_SIG_CAR Pin 9</code> e Porta Dir reaproveitando <code>J_BTN_REAR_ROOF Pin 1</code> (BTN_TE_DOOR_UP, ocioso na Coupé!).
+          </div>
+          <div class="field">
+            <label>Ativar Short-Drop E36 Coupé</label>
+            <input type="checkbox" id="shortDropEnabled" />
+          </div>
+          <div class="field">
+            <label>Modo de Sensor de Porta</label>
+            <select id="doorSensorMode">
+              <option value="0">1 Sensor (DE + DD juntos)</option>
+              <option value="1">2 Sensores Independentes (Esq + Dir)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Polaridade do Sensor<small>BMW E36 fecha para GND ao abrir a porta</small></label>
+            <select id="doorActiveLow">
+              <option value="true">Active LOW (GND = Porta Aberta)</option>
+              <option value="false">Active HIGH (+V = Porta Aberta)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Método de Deslocamento</label>
+            <select id="shortDropMethod">
+              <option value="0">Por Tempo (ms)</option>
+              <option value="1">Por Pulsos Hall (GPIO36 / GPIO39)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Tempo de Descida (ms)<small>Ex: 280–380 ms</small></label>
+            <input type="number" id="shortDropDownMs" min="80" max="1500" step="10" />
+          </div>
+          <div class="field">
+            <label>Tempo de Subida / Vedação (ms)<small>Ex: 350–450 ms (para antes no INA219)</small></label>
+            <input type="number" id="shortDropUpMs" min="80" max="2000" step="10" />
+          </div>
+          <div class="field">
+            <label>Pulsos Hall (se método = Hall)</label>
+            <input type="number" id="shortDropPulses" min="2" max="100" />
+          </div>
+          <div class="field">
+            <label>Atraso Pós-Fechamento da Porta (ms)<small>Debounce antes de subir o vidro</small></label>
+            <input type="number" id="shortDropCloseDelayMs" min="50" max="2000" step="25" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Tempos de Vidros, Teto &amp; Antiesmagamento</h2>
+          <div class="field">
+            <label>Habilitar Vidros Traseiros (Sedan/Touring)<small>Deixe OFF na E36 Coupé</small></label>
+            <input type="checkbox" id="rearWindowsEnabled" />
+          </div>
+          <div class="field">
+            <label>Antiesmagamento / Stall INA219 (mA)<small>0 = desativado | padrão 11000 mA</small></label>
+            <input type="number" id="pinchCurrentMa" min="0" max="25000" step="500" />
+          </div>
+          <div class="field">
+            <label>Fechar Vidro Diant. Esq. (ms)</label>
+            <input type="number" id="winCloseDeMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Fechar Vidro Diant. Dir. (ms)</label>
+            <input type="number" id="winCloseDdMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Fechar Vidro Tras. Esq. (ms)</label>
+            <input type="number" id="winCloseTeMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Fechar Vidro Tras. Dir. (ms)</label>
+            <input type="number" id="winCloseTdMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Fechar Teto Solar (ms)</label>
+            <input type="number" id="sunroofCloseMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Abrir Vidros Dianteiros (ms)</label>
+            <input type="number" id="openFrontMs" min="500" max="12000" step="250" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: WIPER WIWA -->
+    <section id="t-wiper" class="tab-pane">
+      <div class="grid">
+        <div class="card">
+          <h2>Limpador WiWa Sensível à Velocidade (VSS)</h2>
+          <div class="field">
+            <label>Ajuste Automático por Velocidade (VSS)</label>
+            <input type="checkbox" id="wiperVssEnabled" />
+          </div>
+          <div class="field">
+            <label>Intervalo Intermitente Parado (ms)</label>
+            <input type="number" id="wiperIntStoppedMs" min="1000" max="15000" step="250" />
+          </div>
+          <div class="field">
+            <label>Intervalo em Movimento (ms)</label>
+            <input type="number" id="wiperIntMovingMs" min="500" max="10000" step="250" />
+          </div>
+          <div class="field">
+            <label>Velocidade Limiar (km/h)</label>
+            <input type="number" id="wiperVssThreshKmh" min="5" max="120" />
+          </div>
+          <div class="field">
+            <label>Varreduras Pós-Esguicho (Washer)</label>
+            <input type="number" id="washerWipeCount" min="1" max="6" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: OUTPUTS -->
+    <section id="t-outputs" class="tab-pane">
+      <div class="grid">
+        <div class="card">
+          <h2>Corte de Bomba, Milhas &amp; Buzzer (MOSFETs)</h2>
+          <div class="field">
+            <label>Corte da Bomba de Combustível (Q_PUMP)<small>Bloqueia relé da bomba quando travado</small></label>
+            <input type="checkbox" id="fuelPumpCutEnabled" />
+          </div>
+          <div class="field">
+            <label>Follow-Me-Home nos Milhas (Q_MILHAS)</label>
+            <input type="checkbox" id="fmhEnabled" />
+          </div>
+          <div class="field">
+            <label>Duração Follow-Me-Home (s)</label>
+            <input type="number" id="fmhDurationSec" min="5" max="180" />
+          </div>
+          <div class="field">
+            <label>Brilho PWM Milhas (%)</label>
+            <input type="number" id="fmhPwmPercent" min="10" max="100" step="5" />
+          </div>
+          <div class="field">
+            <label>Chirp no Buzzer 12V (Q_BUZZER)</label>
+            <input type="checkbox" id="buzzerEnabled" />
+          </div>
+          <div class="field">
+            <label>Estilo de Som do Buzzer</label>
+            <select id="buzzerToneMode">
+              <option value="0">Beep Simples</option>
+              <option value="1">BMW Chirp Agudo</option>
+              <option value="2">8-Bit (Mario)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Função da Saída Auxiliar (Q_AUX)</label>
+            <select id="auxMode">
+              <option value="0">Pânico / Buzina</option>
+              <option value="1">Abertura Porta-Malas</option>
+              <option value="2">Manual</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: WIFI & OTA -->
+    <section id="t-wifi" class="tab-pane">
+      <div class="grid">
+        <div class="card">
+          <h2>Credenciais Wi-Fi &amp; Atualização OTA</h2>
+          <div class="field">
+            <label>SSID da Rede Wi-Fi</label>
+            <input type="text" id="wifiSsid" maxlength="32" />
+          </div>
+          <div class="field">
+            <label>Senha do Wi-Fi</label>
+            <input type="password" id="wifiPass" maxlength="64" />
+          </div>
+          <div class="field">
+            <label>Timeout do Modo OTA (s)</label>
+            <input type="number" id="otaTimeoutSec" min="30" max="1800" step="30" />
+          </div>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="act-btn btn-ble" data-act="ota_on" disabled>📡 Ativar Wi-Fi OTA</button>
+            <button class="act-btn" data-act="ota_off" disabled>Desligar OTA</button>
+            <button id="btnResetDef" class="btn-err" disabled>Restaurar Padrões</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: BENCH & DIAGNOSTICS -->
+    <section id="t-bench" class="tab-pane">
+      <div class="grid">
+        <div class="card">
+          <h2>Teste Individual de Relés (TPIC6C595 — Pulso 400ms)</h2>
+          <div class="rly-grid" id="rlyButtons"></div>
+        </div>
+        <div class="card">
+          <h2>Teste Individual de MOSFETs (1s)</h2>
+          <div class="rly-grid">
+            <button class="mos-btn" data-ch="pump" disabled>Q_PUMP (Bomba)</button>
+            <button class="mos-btn" data-ch="milhas" disabled>Q_MILHAS (PWM)</button>
+            <button class="mos-btn" data-ch="buzzer" disabled>Q_BUZZER (Som)</button>
+            <button class="mos-btn" data-ch="aux" disabled>Q_AUX (Auxiliar)</button>
+            <button class="mos-btn" data-ch="washer" disabled>Q_WASHER (Esguicho)</button>
+          </div>
+          <div style="margin-top:14px; font-family:var(--mono); font-size:12px; color:var(--muted);" id="rawDiag">
+            MCP1 (0x20): ---- | MCP2 (0x21): ---- | Hall DE: 0 | Hall DD: 0 | SD: 0/0
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h2>Console JSON (USB / BLE) <button id="btnClearLog" style="font-size:11px; padding:3px 8px;">Limpar</button></h2>
+        <div id="logBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+    const NUS_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+    const NUS_TX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+    const RELAY_LABELS = [
+      [0, 'K1A Vidro DE ▲'], [1, 'K1B Vidro DE ▼'],
+      [2, 'K2A Vidro DD ▲'], [3, 'K2B Vidro DD ▼'],
+      [4, 'K3A Vidro TE ▲'], [5, 'K3B Vidro TE ▼'],
+      [6, 'K4A Vidro TD ▲'], [7, 'K4B Vidro TD ▼'],
+      [8, 'K5A Teto Abrir'], [9, 'K5B Teto Fechar'],
+      [10, 'K6A Travar'],    [11, 'K6B Destravar'],
+      [12, 'K7A Limp. LO'],  [13, 'K7B Limp. HI'],
+    ];
+
+    const CFG_FIELDS = [
+      ['bleTagEnabled', 'bool'], ['tagMac', 'str'], ['rssiUnlock', 'int'], ['awayLockSec', 'int'],
+      ['autoCloseOnLock', 'bool'], ['lockPulseMs', 'int'],
+      ['winCloseDeMs', 'int'], ['winCloseDdMs', 'int'], ['winCloseTeMs', 'int'], ['winCloseTdMs', 'int'],
+      ['sunroofCloseMs', 'int'], ['openFrontMs', 'int'], ['pinchCurrentMa', 'int'], ['rearWindowsEnabled', 'bool'],
+      ['shortDropEnabled', 'bool'], ['doorSensorMode', 'int'], ['doorActiveLow', 'boolstr'], ['shortDropMethod', 'int'],
+      ['shortDropDownMs', 'int'], ['shortDropUpMs', 'int'], ['shortDropPulses', 'int'], ['shortDropCloseDelayMs', 'int'],
+      ['wiperVssEnabled', 'bool'], ['wiperIntStoppedMs', 'int'], ['wiperIntMovingMs', 'int'],
+      ['wiperVssThreshKmh', 'int'], ['washerWipeCount', 'int'],
+      ['fuelPumpCutEnabled', 'bool'], ['fmhEnabled', 'bool'], ['fmhDurationSec', 'int'], ['fmhPwmPercent', 'int'],
+      ['buzzerEnabled', 'bool'], ['buzzerToneMode', 'int'], ['auxMode', 'int'],
+      ['wifiSsid', 'str'], ['wifiPass', 'str'], ['otaTimeoutSec', 'int']
+    ];
+
+    let transport = null; // 'usb' | 'ble' | null
+    let serialPort = null, serialReader = null, serialWriter = null;
+    let bleDevice = null, bleRxChar = null, bleTxChar = null;
+    let rxBuffer = '';
+    let pollTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function logLine(dir, txt) {
+      const box = $('logBox');
+      const ts = new Date().toLocaleTimeString();
+      box.textContent += `[${ts}] ${dir} ${txt}\n`;
+      if (box.textContent.length > 25000) box.textContent = box.textContent.slice(-15000);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setConnected(mode) {
+      transport = mode;
+      const on = !!mode;
+      $('btnUsb').disabled = on;
+      $('btnBle').disabled = on;
+      $('btnDisc').disabled = !on;
+      $('btnRead').disabled = !on;
+      $('btnApply').disabled = !on;
+      $('btnSave').disabled = !on;
+      $('btnScanBle').disabled = !on;
+      $('btnResetDef').disabled = !on;
+      document.querySelectorAll('.act-btn, .rly-btn, .mos-btn').forEach(b => b.disabled = !on);
+      const p = $('pConn');
+      p.textContent = on ? (mode === 'usb' ? 'USB Conectado' : 'BLE Conectado') : 'Desconectado';
+      p.className = 'pill ' + (on ? 'on' : '');
+      clearInterval(pollTimer);
+      if (on) {
+        pollTimer = setInterval(() => sendCmd({ cmd: 'status' }, true), 1200);
+      }
+    }
+
+    async function sendCmd(obj, silent = false) {
+      if (!transport) return;
+      const line = JSON.stringify(obj) + '\n';
+      if (!silent) logLine('>>>', line.trim());
+      const data = new TextEncoder().encode(line);
+      try {
+        if (transport === 'usb' && serialWriter) {
+          await serialWriter.write(data);
+        } else if (transport === 'ble' && bleRxChar) {
+          const chunk = 180;
+          for (let i = 0; i < data.length; i += chunk) {
+            await bleRxChar.writeValueWithoutResponse(data.slice(i, i + chunk));
+          }
+        }
+      } catch (e) {
+        logLine('ERR', e.message);
+      }
+    }
+
+    function onIncomingText(chunk) {
+      rxBuffer += chunk;
+      let idx;
+      while ((idx = rxBuffer.indexOf('\n')) >= 0) {
+        const line = rxBuffer.slice(0, idx).trim();
+        rxBuffer = rxBuffer.slice(idx + 1);
+        if (!line) continue;
+        try {
+          const msg = JSON.parse(line);
+          if (msg.type !== 'status') logLine('<<<', line);
+          handleMessage(msg);
+        } catch {
+          logLine('RAW', line);
+        }
+      }
+    }
+
+    function handleMessage(msg) {
+      if (msg.type === 'cfg' && msg.cfg) {
+        fillForm(msg.cfg);
+        toast('Configuração carregada da ECU');
+      } else if (msg.type === 'saved') {
+        toast('✅ Salvo na NVS (Flash) com sucesso!');
+      } else if (msg.type === 'ble_scan' && Array.isArray(msg.devices)) {
+        renderBleDevices(msg.devices);
+      } else if (msg.type === 'status') {
+        updateTelemetry(msg);
+      }
+    }
+
+    function fillForm(cfg) {
+      for (const [k, type] of CFG_FIELDS) {
+        const el = $(k);
+        if (!el || cfg[k] === undefined) continue;
+        if (type === 'bool') el.checked = !!cfg[k];
+        else if (type === 'boolstr') el.value = cfg[k] ? 'true' : 'false';
+        else el.value = cfg[k];
+      }
+    }
+
+    function readForm() {
+      const cfg = {};
+      for (const [k, type] of CFG_FIELDS) {
+        const el = $(k);
+        if (!el) continue;
+        if (type === 'bool') cfg[k] = el.checked;
+        else if (type === 'boolstr') cfg[k] = (el.value === 'true');
+        else if (type === 'int') cfg[k] = parseInt(el.value, 10) || 0;
+        else cfg[k] = el.value.trim();
+      }
+      return cfg;
+    }
+
+    function updateTelemetry(s) {
+      $('pVbat').textContent = `BAT: ${s.vbat} V`;
+      $('pCurr').textContent = `MOT: ${s.motorMa} mA`;
+      $('pCurr').className = 'pill ' + (s.motorMa > 8000 ? 'warn' : '');
+      $('pIgn').textContent = `KL15: ${s.ignKl15 ? 'ON' : 'OFF'}`;
+      $('pIgn').className = 'pill ' + (s.ignKl15 ? 'on' : '');
+      $('pVss').textContent = `VSS: ${s.vssKmh} km/h`;
+      $('pDoorL').textContent = `Porta E: ${s.doorL ? 'ABERTA' : 'Fech.'}`;
+      $('pDoorL').className = 'pill ' + (s.doorL ? 'warn' : '');
+      $('pDoorR').textContent = `Porta D: ${s.doorR ? 'ABERTA' : 'Fech.'}`;
+      $('pDoorR').className = 'pill ' + (s.doorR ? 'warn' : '');
+      $('pLock').textContent = s.locked ? 'Trava: TRAVADO' : 'Trava: ABERTO';
+      $('pLock').className = 'pill ' + (s.locked ? 'err' : 'on');
+      $('pPump').textContent = s.pumpReleased ? 'Bomba: LIBERADA' : 'Bomba: CORTADA';
+      $('pPump').className = 'pill ' + (s.pumpReleased ? 'on' : 'err');
+      const hw = s.hw || {};
+      $('pHw').textContent = `HW: MCP1:${hw.mcp1?'OK':'-'} MCP2:${hw.mcp2?'OK':'-'} INA:${hw.ina?'OK':'-'}`;
+      $('rawDiag').textContent =
+        `MCP1 (0x20): 0x${(s.mcp1||0).toString(16).padStart(4,'0')} | ` +
+        `MCP2 (0x21): 0x${(s.mcp2||0).toString(16).padStart(4,'0')} | ` +
+        `Relés: 0x${(s.rlyMask||0).toString(16).padStart(4,'0')} | ` +
+        `Hall DE/DD: ${s.hallDe}/${s.hallDd} | ShortDrop DE/DD: ${s.sdDe}/${s.sdDd}`;
+    }
+
+    function renderBleDevices(devs) {
+      const box = $('bleScanList');
+      if (!devs.length) {
+        box.innerHTML = '<div class="ble-row" style="color:var(--muted)">Nenhum dispositivo BLE encontrado.</div>';
+        return;
+      }
+      box.innerHTML = '';
+      devs.sort((a, b) => b.rssi - a.rssi).forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'ble-row';
+        row.innerHTML = `<span><strong>${d.mac}</strong> ${d.name ? '(' + d.name + ')' : ''} — ${d.rssi} dBm</span>`;
+        const btn = document.createElement('button');
+        btn.textContent = 'Usar MAC';
+        btn.style.padding = '3px 8px';
+        btn.style.fontSize = '11px';
+        btn.onclick = () => { $('tagMac').value = d.mac; toast('MAC selecionado: ' + d.mac); };
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    async function connectUsb() {
+      if (!('serial' in navigator)) {
+        toast('Web Serial não suportado neste navegador (use Chrome/Edge).');
+        return;
+      }
+      try {
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 115200 });
+        serialWriter = serialPort.writable.getWriter();
+        const decoder = new TextDecoderStream();
+        serialPort.readable.pipeTo(decoder.writable);
+        serialReader = decoder.readable.getReader();
+        setConnected('usb');
+        toast('Conectado via USB WebSerial');
+        (async () => {
+          try {
+            while (true) {
+              const { value, done } = await serialReader.read();
+              if (done) break;
+              if (value) onIncomingText(value);
+            }
+          } catch {}
+          disconnect();
+        })();
+        await new Promise(r => setTimeout(r, 400));
+        await sendCmd({ cmd: 'ping' });
+        await sendCmd({ cmd: 'get_cfg' });
+      } catch (e) {
+        toast('Erro USB: ' + e.message);
+      }
+    }
+
+    async function connectBle() {
+      if (!('bluetooth' in navigator)) {
+        toast('Web Bluetooth não suportado neste navegador (use Chrome em HTTPS/localhost).');
+        return;
+      }
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'BMW_E36' }, { services: [NUS_SERVICE] }],
+          optionalServices: [NUS_SERVICE]
+        });
+        bleDevice.addEventListener('gattserverdisconnected', disconnect);
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(NUS_SERVICE);
+        bleRxChar = await service.getCharacteristic(NUS_RX);
+        bleTxChar = await service.getCharacteristic(NUS_TX);
+        await bleTxChar.startNotifications();
+        bleTxChar.addEventListener('characteristicvaluechanged', ev => {
+          onIncomingText(new TextDecoder().decode(ev.target.value));
+        });
+        setConnected('ble');
+        toast('Conectado via Web Bluetooth');
+        await sendCmd({ cmd: 'ping' });
+        await sendCmd({ cmd: 'get_cfg' });
+      } catch (e) {
+        toast('Erro BLE: ' + e.message);
+      }
+    }
+
+    async function disconnect() {
+      clearInterval(pollTimer);
+      try { if (serialReader) await serialReader.cancel(); } catch {}
+      try { if (serialWriter) serialWriter.releaseLock(); } catch {}
+      try { if (serialPort) await serialPort.close(); } catch {}
+      try { if (bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect(); } catch {}
+      serialPort = serialReader = serialWriter = null;
+      bleDevice = bleRxChar = bleTxChar = null;
+      setConnected(null);
+    }
+
+    // Build Relay Bench Buttons
+    const rlyBox = $('rlyButtons');
+    RELAY_LABELS.forEach(([bit, label]) => {
+      const b = document.createElement('button');
+      b.className = 'rly-btn';
+      b.textContent = label;
+      b.disabled = true;
+      b.onclick = () => sendCmd({ cmd: 'test_rly', bit, ms: 400 });
+      rlyBox.appendChild(b);
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(btn.dataset.tab).classList.add('active');
+      };
+    });
+
+    // Wire buttons
+    $('btnUsb').onclick = connectUsb;
+    $('btnBle').onclick = connectBle;
+    $('btnDisc').onclick = disconnect;
+    $('btnRead').onclick = () => sendCmd({ cmd: 'get_cfg' });
+    $('btnApply').onclick = () => sendCmd({ cmd: 'set_cfg', cfg: readForm() });
+    $('btnSave').onclick = () => sendCmd({ cmd: 'save_cfg', cfg: readForm() });
+    $('btnScanBle').onclick = () => { toast('Escaneando BLE por 3s...'); sendCmd({ cmd: 'scan_ble' }); };
+    $('btnResetDef').onclick = () => { if (confirm('Restaurar padrões de fábrica na NVS?')) sendCmd({ cmd: 'reset_cfg' }); };
+    $('btnClearLog').onclick = () => { $('logBox').textContent = ''; };
+
+    document.querySelectorAll('.act-btn').forEach(b => {
+      b.onclick = () => sendCmd({ cmd: 'action', act: b.dataset.act });
+    });
+    document.querySelectorAll('.mos-btn').forEach(b => {
+      b.onclick = () => sendCmd({ cmd: 'test_mosfet', ch: b.dataset.ch, val: 255, ms: 1000 });
+    });
+
+    $('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(readForm(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bmw_e36_ecu_config.json';
+      a.click();
+    };
+    $('btnImport').onclick = () => $('fileImport').click();
+    $('fileImport').onchange = async (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      try {
+        fillForm(JSON.parse(await f.text()));
+        toast('JSON importado! Clique em Aplicar ou Salvar NVS.');
+      } catch (e) { toast('JSON inválido: ' + e.message); }
+      ev.target.value = '';
+    };
+
+    // Populate sane defaults offline so UI is previewable before connecting
+    fillForm({
+      bleTagEnabled: true, tagMac: 'ff:ff:ff:ff:ff:ff', rssiUnlock: -75, awayLockSec: 10,
+      autoCloseOnLock: true, lockPulseMs: 500,
+      winCloseDeMs: 7000, winCloseDdMs: 7000, winCloseTeMs: 7000, winCloseTdMs: 7000,
+      sunroofCloseMs: 8000, openFrontMs: 4000, pinchCurrentMa: 11000, rearWindowsEnabled: false,
+      shortDropEnabled: true, doorSensorMode: 0, doorActiveLow: true, shortDropMethod: 0,
+      shortDropDownMs: 320, shortDropUpMs: 380, shortDropPulses: 12, shortDropCloseDelayMs: 250,
+      wiperVssEnabled: true, wiperIntStoppedMs: 6000, wiperIntMovingMs: 2500,
+      wiperVssThreshKmh: 30, washerWipeCount: 3,
+      fuelPumpCutEnabled: true, fmhEnabled: true, fmhDurationSec: 20, fmhPwmPercent: 100,
+      buzzerEnabled: true, buzzerToneMode: 1, auxMode: 0,
+      wifiSsid: '', wifiPass: '', otaTimeoutSec: 300
+    });
+  </script>
+</body>
+</html>
